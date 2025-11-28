@@ -1,0 +1,227 @@
+HTML
+
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>古早味零食購物表單</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; background-color: #f4f4f9; }
+        .container { max-width: 800px; margin: auto; background: #fff; padding: 30px; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+        h1 { text-align: center; color: #333; }
+        .customer-info { margin-bottom: 20px; padding: 15px; border: 1px solid #ddd; border-radius: 4px; }
+        .customer-info label { font-weight: bold; margin-right: 10px; }
+        .customer-info input { padding: 8px; border: 1px solid #ccc; border-radius: 4px; width: 200px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background-color: #f0f0f0; color: #555; }
+        .category { background-color: #e6f7ff; font-weight: bold; }
+        .total-row { font-size: 1.2em; font-weight: bold; background-color: #ffe0b2; }
+        select { padding: 8px; border-radius: 4px; border: 1px solid #ccc; }
+        .price { text-align: right; }
+        .submit-btn { display: block; width: 100%; padding: 15px; margin-top: 20px; background-color: #4CAF50; color: white; border: none; border-radius: 4px; font-size: 1.2em; cursor: pointer; transition: background-color 0.3s; }
+        .submit-btn:hover { background-color: #45a049; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🛍️ 古早味零食購物清單</h1>
+
+    <div class="customer-info">
+        <label for="customerName">客戶姓名:</label>
+        <input type="text" id="customerName" placeholder="請輸入姓名" required>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>商品名稱</th>
+                <th class="price">單價 (元)</th>
+                <th>數量</th>
+                <th class="price">小計 (元)</th>
+            </tr>
+        </thead>
+        <tbody id="cartItems">
+            </tbody>
+        <tfoot>
+            <tr class="total-row">
+                <td colspan="3">總計金額：</td>
+                <td class="price" id="grandTotal">0</td>
+            </tr>
+        </tfoot>
+    </table>
+    
+    <button class="submit-btn" onclick="submitOrder()">送出訂單並查看清單</button>
+</div>
+
+<script>
+    // 商品數據結構：[名稱, 單價, 類別標題]
+    const products = [
+        ["麥芽與軟糖系列", 0, "category"],
+        ["麥芽糖 (5顆)", 30, "item"],
+        ["古早味 純麥芽餅 (8入)", 120, "item"],
+        ["花生麥芽軟糖小圓餅 (14包28顆)", 150, "item"],
+        ["麥牙酥 (16入)", 130, "item"],
+        ["麥芽糖 (小罐)", 100, "item"],
+        ["麥芽糖-桂花 (小罐)", 150, "item"],
+
+        ["棒棒糖系列", 0, "category"],
+        ["棒棒糖-小紅梅", 35, "item"],
+        ["棒棒糖-無籽梅肉", 35, "item"],
+        ["棒棒糖-草莓軟糖", 35, "item"],
+        ["棒棒糖-紅龍果", 35, "item"],
+        ["棒棒糖-楊桃", 35, "item"],
+        ["棒棒糖-奇異果", 35, "item"],
+        ["梅子棒棒糖", 20, "item"],
+
+        ["果乾系列", 0, "category"],
+        ["果乾-草莓軟糖", 130, "item"],
+        ["果乾-脆梅", 130, "item"],
+        ["果乾-化應子", 130, "item"],
+        ["果乾-草莓凍乾", 130, "item"],
+        ["果乾-鳳梨", 130, "item"],
+        ["果乾-小紅莓", 130, "item"],
+        ["果乾-紅心芭樂", 130, "item"],
+        ["果乾-大仙李鹹", 130, "item"],
+
+        ["茶飲系列", 0, "category"],
+        ["美人茶", 40, "item"],
+        ["菊花葳蕤", 40, "item"],
+        ["玫容茶", 40, "item"],
+        ["柳香C美人紅", 40, "item"],
+        ["水果茶", 40, "item"],
+        ["菊花枸杞", 40, "item"],
+
+        ["酸甘糖系列 (均為 40 元)", 0, "category"],
+        ["酸甘糖-甘草芭樂", 40, "item"], // 新增並修改名稱
+        ["酸甘糖 (小包) - 草莓", 40, "item"],
+        ["酸甘糖 (小包) - 化應子", 40, "item"],
+        ["酸甘糖 (小包) - 紅心芭樂", 40, "item"],
+        ["酸甘糖 (小包) - 無籽梅肉", 40, "item"],
+        ["酸甘糖 (小包) - 蔓越梅", 40, "item"],
+        ["酸甘糖 (小包) - 大仙李鹹", 40, "item"]
+    ];
+
+    const cartItemsElement = document.getElementById('cartItems');
+    const grandTotalElement = document.getElementById('grandTotal');
+    const quantityOptions = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]; // 下拉選單數量選項
+
+    // 1. 產生表格內容
+    function renderTable() {
+        cartItemsElement.innerHTML = ''; // 清空現有內容
+        products.forEach((product, index) => {
+            const [name, price, type] = product;
+            const row = cartItemsElement.insertRow();
+
+            if (type === "category") {
+                row.innerHTML = `<td colspan="4" class="category">${name}</td>`;
+            } else {
+                // 產生數量下拉選單
+                const selectId = `qty-${index}`;
+                let selectHtml = `<select id="${selectId}" data-price="${price}" onchange="calculateTotal()">`;
+                quantityOptions.forEach(num => {
+                    selectHtml += `<option value="${num}">${num}</option>`;
+                });
+                selectHtml += `</select>`;
+
+                // 插入商品行
+                row.innerHTML = `
+                    <td>${name}</td>
+                    <td class="price">${price}</td>
+                    <td>${selectHtml}</td>
+                    <td class="price" id="subtotal-${index}">0</td>
+                `;
+            }
+        });
+    }
+
+    // 2. 總金額計算函數 (即時更新)
+    function calculateTotal() {
+        let grandTotal = 0;
+
+        products.forEach((product, index) => {
+            const [name, price, type] = product;
+
+            if (type === "item") {
+                const selectElement = document.getElementById(`qty-${index}`);
+                const subtotalElement = document.getElementById(`subtotal-${index}`);
+                
+                // 確保元素存在
+                if (!selectElement || !subtotalElement) return; 
+
+                const quantity = parseInt(selectElement.value);
+                const subtotal = quantity * price;
+
+                subtotalElement.textContent = subtotal.toLocaleString(); // 格式化小計金額
+                grandTotal += subtotal;
+            }
+        });
+
+        grandTotalElement.textContent = grandTotal.toLocaleString(); // 格式化總金額
+    }
+
+    // 3. 送出訂單，生成匯整清單
+    function submitOrder() {
+        const customerName = document.getElementById('customerName').value.trim();
+        let grandTotal = 0;
+        let orderDetails = [];
+
+        // 檢查姓名是否填寫
+        if (customerName === "") {
+            alert("請填寫客戶姓名！");
+            document.getElementById('customerName').focus();
+            return;
+        }
+
+        // 遍歷商品，收集購買明細
+        products.forEach((product, index) => {
+            const [name, price, type] = product;
+
+            if (type === "item") {
+                const selectElement = document.getElementById(`qty-${index}`);
+                const quantity = parseInt(selectElement.value);
+                const subtotal = quantity * price;
+
+                if (quantity > 0) {
+                    orderDetails.push({
+                        name: name,
+                        price: price,
+                        quantity: quantity,
+                        subtotal: subtotal
+                    });
+                }
+                grandTotal += subtotal;
+            }
+        });
+
+        if (orderDetails.length === 0) {
+            alert("請選擇購買的商品數量！");
+            return;
+        }
+
+        // 格式化輸出清單
+        let listOutput = `==== 🧾 訂單明細 (客人: ${customerName}) ====\n\n`;
+        orderDetails.forEach(item => {
+            listOutput += `${item.name} x ${item.quantity} (單價 ${item.price} 元) = ${item.subtotal.toLocaleString()} 元\n`;
+        });
+        
+        listOutput += `\n--------------------------------------\n`;
+        listOutput += `💰 總計金額: ${grandTotal.toLocaleString()} 元`;
+        listOutput += `\n======================================`;
+
+        // 在彈出視窗顯示清單
+        alert(listOutput);
+        
+        // 額外提示：您可以將 listOutput 複製到您的訂單系統或記事本中
+        console.log(listOutput); 
+    }
+
+    // 初始化
+    renderTable();
+    calculateTotal();
+</script>
+
+</body>
+</html>
